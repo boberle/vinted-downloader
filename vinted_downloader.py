@@ -19,6 +19,9 @@ import requests
 AUTHOR_EMAIL = "contact@boberle.com"
 ERROR_FILE = "vinted_product_downloader_error.txt"
 SNAP = [1, 2, 3]
+USER_AGENT = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.3 Safari/605.1.15"
+)
 
 
 class ItemUnavailableError(RuntimeError):
@@ -177,11 +180,7 @@ class VintedClient(Client):
     def __post_init__(self) -> None:
         self.session = requests.Session()
         self.session.headers.update({
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/155.0.0.0 Safari/537.36"
-            ),
+            "User-Agent": USER_AGENT,
             "Accept-Language": "en-US,en;q=0.9",
         })
         # Connect the first time to get the anonymous cookie auth
