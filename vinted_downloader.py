@@ -19,9 +19,39 @@ import requests
 AUTHOR_EMAIL = "contact@boberle.com"
 ERROR_FILE = "vinted_product_downloader_error.txt"
 SNAP = [1, 2, 3]
-USER_AGENT = (
+# Only used when the latest Firefox version can't be looked up
+DEFAULT_USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.3 Safari/605.1.15"
 )
+FIREFOX_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:{major}.0) "
+    "Gecko/20100101 Firefox/{major}.0"
+)
+FIREFOX_VERSIONS_URL = (
+    "https://product-details.mozilla.org/1.0/firefox_versions.json"
+)
+
+
+def get_user_agent() -> str:
+    """Return the user agent of the latest Firefox release.
+
+    Vinted can reject an outdated user agent with HTTP 403 (issue #21),
+    so the current Firefox version is looked up at Mozilla. If the lookup
+    fails, DEFAULT_USER_AGENT is used.
+    """
+    try:
+        response = requests.get(FIREFOX_VERSIONS_URL, timeout=5)
+        response.raise_for_status()
+        version = str(response.json()["LATEST_FIREFOX_VERSION"])
+        # Firefox only sends its major version: 162.0.2 is sent as 162.0
+        major = int(version.split(".")[0])
+    except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+        print(
+            "unable to look up the latest Firefox version, "
+            "using the default user agent: %r" % exc
+        )
+        return DEFAULT_USER_AGENT
+    return FIREFOX_USER_AGENT.format(major=major)
 
 
 class ItemUnavailableError(RuntimeError):
@@ -178,9 +208,11 @@ class VintedClient(Client):
     max_wardrobe_pages: int = 10
 
     def __post_init__(self) -> None:
+        user_agent = get_user_agent()
+        print("using user agent '%s'" % user_agent)
         self.session = requests.Session()
         self.session.headers.update({
-            "User-Agent": USER_AGENT,
+            "User-Agent": user_agent,
             "Accept-Language": "en-US,en;q=0.9",
         })
         # Connect the first time to get the anonymous cookie auth

@@ -174,6 +174,8 @@ python vinted_downloader.py "ITEM_URL"
 
 ## How does it work?
 
+Vinted can reject outdated user agents with an HTTP 403 error. At startup, the script therefore looks up the latest Firefox version in [Mozilla's product details](https://product-details.mozilla.org/1.0/firefox_versions.json) and uses the matching user agent. If the lookup fails, it uses the `DEFAULT_USER_AGENT` defined in `vinted_downloader.py`. The user agent in use is printed at startup.
+
 The client opens the Vinted home page to establish an anonymous session, then requests the item URL using the same session.
 
 It checks for unavailable pages and HTTP errors before extracting item details. Supported extraction methods include older embedded item data and current HTML, JSON-LD and Next.js Flight data. Data found by the older methods is used directly only when its photos include `full_size_url` values; otherwise the script continues with the page extraction and the wardrobe lookup described below.
